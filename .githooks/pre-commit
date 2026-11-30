@@ -1,0 +1,25 @@
+
+#!/bin/sh
+# Format staged files and reject the commit if changes are needed
+
+list=$(mktemp) || exit 1
+trap 'rm -f "$list"' EXIT
+
+git diff --cached --name-only --diff-filter=ACM > "$list" || exit 1
+
+while IFS= read -r file; do
+    case "$file" in
+        *.pl|*.pm|*.t|*.PL)
+            if ! perltidy -b -bext='/' -pro=.perltidyrc "$file"; then
+                echo "pre-commit: perltidy failed: $file" >&2
+                exit 1
+            fi
+
+            if ! git diff --quiet -- "$file"; then
+                echo "pre-commit: formatted $file; run git add $file" >&2
+                exit 1
+            fi
+            ;;
+    esac
+done < "$list"
+

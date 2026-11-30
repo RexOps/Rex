@@ -1,0 +1,27 @@
+use strict;
+use warnings;
+use Test::More;
+
+use Rex::Privilege::Base;
+
+my $b = Rex::Privilege::Base->new;
+isa_ok $b, 'Rex::Privilege::Base';
+
+is $b->user, 'root', 'default user is root';
+ok !defined $b->password, 'password undefined by default';
+ok $b->is_passwordless, 'passwordless by default';
+
+my $withpw = Rex::Privilege::Base->new(password => 'secret');
+ok defined $withpw->password, 'password stored';
+ok !$withpw->is_passwordless, 'not passwordless when password set';
+
+my $foobar = Rex::Privilege::Base->new(user => 'foobar');
+is $foobar->user, 'foobar', 'user overridden via constructor';
+
+for my $m (qw(method wrap)) {
+    eval { $b->$m };
+    like $@, qr/\Q$m() must be implemented\E/,
+        "$m is abstract on the base";
+}
+
+done_testing;

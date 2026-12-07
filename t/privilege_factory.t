@@ -4,6 +4,7 @@ use warnings;
 our $VERSION = '9999.99.99_99';
 
 use Test::More;
+use Test::Fatal;
 
 use Rex::Privilege;
 
@@ -23,8 +24,8 @@ subtest 'happy path' => sub {
   my $doas = Rex::Privilege->create(METHOD_DOAS);
   isa_ok( $doas, 'Rex::Privilege::Doas', 'create(doas) returns a Doas' );
   isa_ok( $doas, 'Rex::Privilege::Base', 'Doas inherits from Base' );
-  is( $doas->method, METHOD_DOAS,  'plugin reports its method name' );
-  is( $doas->user,   DEFAULT_USER, 'default user is root' );
+  is( $doas->method_name, METHOD_DOAS,  'plugin reports its method name' );
+  is( $doas->user,        DEFAULT_USER, 'default user is root' );
 
   done_testing;
 };
@@ -43,21 +44,27 @@ subtest 'options pass through to the plugin' => sub {
 };
 
 subtest 'missing or empty method' => sub {
-  eval { Rex::Privilege->create(undef) };
-  is( $@, "privilege requires a method\n", 'undef method rejected' );
 
-  eval { Rex::Privilege->create('') };
-  is( $@, "privilege requires a method\n", 'empty method rejected' );
+  is(
+    exception { Rex::Privilege->create(undef) },
+    "privilege requires a method\n",
+    'undef method rejected'
+  );
+
+  is(
+    exception { Rex::Privilege->create(q{}) },
+    "privilege requires a method\n",
+    'empty method rejected'
+  );
 
   done_testing;
 };
 
 subtest 'unknown methods' => sub {
-  eval { Rex::Privilege->create('sudo') };
   is(
-    $@,
-    "Unknown privilege escalation method 'sudo'\n",
-    'sudo not yet a plugin',
+    exception { Rex::Privilege->create('bogus') },
+    "Unknown privilege escalation method 'bogus'\n",
+    'unknown method rejected'
   );
 
   done_testing;

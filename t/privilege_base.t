@@ -1,5 +1,8 @@
 use strict;
 use warnings;
+
+our $VERSION = '9999.99.99_99';
+
 use Test::More;
 
 use Rex::Privilege::Base;

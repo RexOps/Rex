@@ -14,6 +14,7 @@ use Rex::Hardware::Host;
 use Rex::Commands::Run;
 use Rex::Helper::Run;
 use Rex::Commands::Sysctl;
+use Rex::Hardware::DarwinProbe;
 
 require Rex::Hardware;
 
@@ -27,20 +28,6 @@ sub get {
   }
 
   my $os = Rex::Hardware::Host::get_operating_system();
-
-  my $convert = sub {
-
-    if ( $_[1] eq "G" ) {
-      $_[0] = $_[0] * 1024 * 1024 * 1024;
-    }
-    elsif ( $_[1] eq "M" ) {
-      $_[0] = $_[0] * 1024 * 1024;
-    }
-    elsif ( $_[1] eq "K" ) {
-      $_[0] = $_[0] * 1024;
-    }
-
-  };
 
   my $data = {};
 
@@ -67,8 +54,8 @@ sub get {
 #my ($total, $total_e) = grep { $_=$1 if /^Memory Size: (\d+) ([a-z])/i } i_run "prtconf";
       my ($total) = map { /\s+\d+\s+(\d+)/ } grep { /^Total/ } @data;
 
-      &$convert( $free,  "M" );
-      &$convert( $total, "M" );
+      $free  = _convert_memory_unit( $free,  "M" );
+      $total = _convert_memory_unit( $total, "M" );
       my $used = $total - $free;
 
       $data = {
@@ -92,9 +79,9 @@ sub get {
     my ( $phys_mem, $p_m_ent, $virt_mem, $v_m_ent, $free, $f_ent ) =
       ( $mem_str =~ m/(\d+)([a-z])\/(\d+)([a-z])[^\d]+(\d+)([a-z])/i );
 
-    &$convert( $phys_mem, $p_m_ent );
-    &$convert( $virt_mem, $v_m_ent );
-    &$convert( $free,     $f_ent );
+    $phys_mem = _convert_memory_unit( $phys_mem, $p_m_ent );
+    $virt_mem = _convert_memory_unit( $virt_mem, $v_m_ent );
+    $free     = _convert_memory_unit( $free,     $f_ent );
 
     $data = {
       used  => $phys_mem + $virt_mem,
@@ -115,11 +102,11 @@ sub get {
         m/(\d+)([a-z])[^\d]+(\d+)([a-z])[^\d]+(\d+)([a-z])[^\d]+(\d+)([a-z])[^\d]+(\d+)([a-z])/i
       );
 
-    &$convert( $active, $a_ent );
-    &$convert( $wired,  $w_ent );
-    &$convert( $exec,   $e_ent );
-    &$convert( $file,   $f_ent );
-    &$convert( $free,   $fr_ent );
+    $active = _convert_memory_unit( $active, $a_ent );
+    $wired  = _convert_memory_unit( $wired,  $w_ent );
+    $exec   = _convert_memory_unit( $exec,   $e_ent );
+    $file   = _convert_memory_unit( $file,   $f_ent );
+    $free   = _convert_memory_unit( $free,   $fr_ent );
 
     $data = {
       total => $total_mem,
@@ -145,7 +132,8 @@ sub get {
 
         $memory_details->{$stat} = $value;
 
-        &$convert( $memory_details->{$stat}, $unit );
+        $memory_details->{$stat} =
+          _convert_memory_unit( $memory_details->{$stat}, $unit );
       }
       else {
         $memory_details->{$stat} = 0;
@@ -180,6 +168,16 @@ sub get {
       buffers => $buffers,
       cached  => $cached
     };
+  }
+  elsif ( $os eq 'Darwin' ) {
+    my $bytes    = i_run 'sysctl -n hw.memsize',  fail_ok => 1;
+    my $pagesize = i_run 'sysctl -n hw.pagesize', fail_ok => 1;
+    my $vm_stat  = i_run 'vm_stat',               fail_ok => 1;
+    $data = Rex::Hardware::DarwinProbe::memory_mb(
+      memsize  => $bytes,
+      pagesize => $pagesize,
+      vm_stat  => $vm_stat,
+    );
   }
   else {
     # default for linux
@@ -227,6 +225,22 @@ sub get {
   $cache->set( $cache_key_name, $data );
 
   return $data;
+}
+
+sub _convert_memory_unit {
+  my ( $amount, $unit ) = @_;
+
+  if ( $unit eq "G" ) {
+    $amount = $amount * 1024 * 1024 * 1024;
+  }
+  elsif ( $unit eq "M" ) {
+    $amount = $amount * 1024 * 1024;
+  }
+  elsif ( $unit eq "K" ) {
+    $amount = $amount * 1024;
+  }
+
+  return $amount;
 }
 
 sub __parse_top_output {

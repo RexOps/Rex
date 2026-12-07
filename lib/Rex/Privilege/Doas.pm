@@ -7,17 +7,17 @@ our $VERSION = '9999.99.99_99'; # VERSION
 
 use parent 'Rex::Privilege::Base';
 
-sub method {
+sub method_name {
   return 'doas';
 }
 
 sub wrap {
   my ( $self, $command ) = @_;
-  my @args = ( 'doas', '-n' );
+  my @args = qw(doas -n);
   if ( $self->user ne 'root' ) {
     push @args, '-u', $self->user;
   }
-  return join( ' ', @args, $command );
+  return join ' ', @args, $command;
 }
 
 1;

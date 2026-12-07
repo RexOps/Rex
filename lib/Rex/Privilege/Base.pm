@@ -25,8 +25,8 @@ sub is_passwordless {
   return !defined $self->password;
 }
 
-sub method {
-  die "method() must be implemented by subclass\n";
+sub method_name {
+  die "method_name() must be implemented by subclass\n";
 }
 
 sub wrap {

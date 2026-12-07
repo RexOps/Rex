@@ -3,9 +3,9 @@ use v5.14.4;
 use strict;
 use warnings;
 
-use Module::Load qw(load);
-
 our $VERSION = '9999.99.99_99'; # VERSION
+
+use Module::Load qw(load);
 
 # Registry of privilege escalation methods
 my %PLUGINS = ( doas => 'Rex::Privilege::Doas', );

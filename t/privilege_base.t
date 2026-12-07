@@ -4,6 +4,7 @@ use warnings;
 our $VERSION = '9999.99.99_99';
 
 use Test::More;
+use Test::Fatal;
 
 use Rex::Privilege::Base;
 
@@ -21,9 +22,12 @@ ok !$withpw->is_passwordless, 'not passwordless when password set';
 my $foobar = Rex::Privilege::Base->new( user => 'foobar' );
 is $foobar->user, 'foobar', 'user overridden via constructor';
 
-for my $m (qw(method wrap)) {
-  eval { $b->$m };
-  like $@, qr/\Q$m() must be implemented\E/, "$m is abstract on the base";
+for my $m (qw(method_name wrap)) {
+  is(
+    exception { $b->$m },
+    "$m() must be implemented by subclass\n",
+    "$m is abstract on the base",
+  );
 }
 
 done_testing;

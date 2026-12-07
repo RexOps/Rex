@@ -10,7 +10,7 @@ use Rex::Privilege::Doas;
 isa_ok( Rex::Privilege::Doas->new, 'Rex::Privilege::Doas' );
 isa_ok( Rex::Privilege::Doas->new, 'Rex::Privilege::Base' );
 
-is( Rex::Privilege::Doas->new->method, 'doas', 'method name' );
+is( Rex::Privilege::Doas->new->method_name, 'doas', 'method name' );
 
 is( Rex::Privilege::Doas->new->wrap('id'),
   'doas -n id', 'root: doas -n <cmd>' );
@@ -38,11 +38,6 @@ is(
   'doas -n -u foobar sh -c "exit 0"',
   'argument order: -n -u USER CMD (quotes preserved)'
 );
-
-unlike( Rex::Privilege::Doas->new->wrap('id'),
-  qr/\s\z/, 'no trailing whitespace' );
-
-unlike( Rex::Privilege::Doas->new->wrap('id'), qr/\s{2}/, 'no double spaces' );
 
 my $d = Rex::Privilege::Doas->new( user => 'foobar' );
 is( $d->wrap('id'), 'doas -n -u foobar id', 'first call' );

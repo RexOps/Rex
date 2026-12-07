@@ -1,3 +1,6 @@
+package main;
+
+use v5.14.4;
 use strict;
 use warnings;
 
@@ -10,6 +13,8 @@ use Rex::Privilege;
 
 use constant METHOD_DOAS  => 'doas';
 use constant DEFAULT_USER => 'root';
+
+my $msg_requires_method = "privilege requires a method\n";
 
 subtest 'known_methods' => sub {
   is_deeply(
@@ -31,31 +36,20 @@ subtest 'happy path' => sub {
 };
 
 subtest 'options pass through to the plugin' => sub {
-  my $foo = Rex::Privilege->create( METHOD_DOAS, user => 'foo' );
-  is( $foo->user, 'foo', 'user forwarded to plugin' );
-
-  # TODO: Remove this, only for testing
-  my $withpw =
-    eval { Rex::Privilege->create( METHOD_DOAS, password => 'secret' ) };
-  ok( $withpw, 'factory does not reject doas + password' )
-    or diag("factory should pass args through unchanged: $@");
+  my $user_foo = 'foo';
+  my $foo      = Rex::Privilege->create( METHOD_DOAS, user => $user_foo );
+  is( $foo->user, $user_foo, 'user forwarded to plugin' );
 
   done_testing;
 };
 
 subtest 'missing or empty method' => sub {
 
-  is(
-    exception { Rex::Privilege->create(undef) },
-    "privilege requires a method\n",
-    'undef method rejected'
-  );
+  is( exception { Rex::Privilege->create(undef) },
+    $msg_requires_method, 'undef method rejected' );
 
-  is(
-    exception { Rex::Privilege->create(q{}) },
-    "privilege requires a method\n",
-    'empty method rejected'
-  );
+  is( exception { Rex::Privilege->create(q{}) },
+    $msg_requires_method, 'empty method rejected' );
 
   done_testing;
 };
@@ -72,14 +66,16 @@ subtest 'unknown methods' => sub {
 
 subtest 'fresh instances' => sub {
 
-  # Two consecutive creates must produce independent objects
-  my $a = Rex::Privilege->create( METHOD_DOAS, user => 'foobar' );
-  my $b = Rex::Privilege->create(METHOD_DOAS);
-  is( $a->user, 'foobar',     'first instance keeps foobar' );
-  is( $b->user, DEFAULT_USER, 'second instance has default root' );
-  isnt( $a, $b, 'factory returns fresh instances' );
+  my $user_foobar = 'foobar';
+  my $foobar      = Rex::Privilege->create( METHOD_DOAS, user => $user_foobar );
+  my $root        = Rex::Privilege->create(METHOD_DOAS);
+  is( $foobar->user, $user_foobar, 'first instance keeps foobar' );
+  is( $root->user,   DEFAULT_USER, 'second instance has default root' );
+  isnt( $foobar, $root, 'factory returns fresh instances' );
 
   done_testing;
 };
 
 done_testing;
+
+1;

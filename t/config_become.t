@@ -11,9 +11,10 @@ use Test::Fatal;
 
 use Rex::Config;
 
-my $method   = 'doas';
-my $user     = 'foobar';
-my $password = 'secret';
+my $method            = 'doas';
+my $user              = 'foobar';
+my $password          = 'secret';
+my $msg_method_stored = 'method stored';
 
 subtest 'defaults' => sub {
   Rex::Config->become(undef);
@@ -36,7 +37,7 @@ subtest 'setters round-trip' => sub {
   Rex::Config->become_password($password);
 
   ok( Rex::Config->become, 'become set' );
-  is( Rex::Config->become_method,   $method,   'method stored' );
+  is( Rex::Config->become_method,   $method,   $msg_method_stored );
   is( Rex::Config->become_user,     $user,     'user stored' );
   is( Rex::Config->become_password, $password, 'password stored' );
 
@@ -65,7 +66,7 @@ subtest 'become_method accepts known methods' => sub {
     undef, 'doas accepted',
   );
 
-  is( Rex::Config->become_method, $method, 'method stored' );
+  is( Rex::Config->become_method, $method, $msg_method_stored );
 
   done_testing;
 };

@@ -1,3 +1,6 @@
+package main;
+
+use v5.14.4;
 use strict;
 use warnings;
 
@@ -8,26 +11,29 @@ use Test::Fatal;
 
 use Rex::Privilege::Base;
 
-my $b = Rex::Privilege::Base->new;
-isa_ok $b, 'Rex::Privilege::Base';
+my $base = Rex::Privilege::Base->new;
+isa_ok $base, 'Rex::Privilege::Base';
 
-is $b->user, 'root', 'default user is root';
-ok !defined $b->password, 'password undefined by default';
-ok $b->is_passwordless,   'passwordless by default';
+is $base->user, 'root', 'default user is root';
+ok !defined $base->password, 'password undefined by default';
+ok $base->is_passwordless,   'passwordless by default';
 
 my $withpw = Rex::Privilege::Base->new( password => 'secret' );
 ok defined $withpw->password, 'password stored';
 ok !$withpw->is_passwordless, 'not passwordless when password set';
 
-my $foobar = Rex::Privilege::Base->new( user => 'foobar' );
-is $foobar->user, 'foobar', 'user overridden via constructor';
+my $user_foobar = 'foobar';
+my $foobar_obj  = Rex::Privilege::Base->new( user => $user_foobar );
+is $foobar_obj->user, $user_foobar, 'user overridden via constructor';
 
-for my $m (qw(method_name wrap)) {
+for my $method (qw(method_name wrap)) {
   is(
-    exception { $b->$m },
-    "$m() must be implemented by subclass\n",
-    "$m is abstract on the base",
+    exception { $base->$method },
+    "$method() must be implemented by subclass\n",
+    "$method is abstract on the base",
   );
 }
 
 done_testing;
+
+1;

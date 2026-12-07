@@ -17,7 +17,7 @@ sub wrap {
   if ( $self->user ne 'root' ) {
     push @args, '-u', $self->user;
   }
-  return join ' ', @args, $command;
+  return join q{ }, @args, $command;
 }
 
 1;

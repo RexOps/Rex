@@ -1936,4 +1936,10 @@ sub _home_dir {
   return $ENV{'HOME'} || "";
 }
 
+use Rex::Config::Privilege;
+*become          = \&Rex::Config::Privilege::become;
+*become_method   = \&Rex::Config::Privilege::become_method;
+*become_user     = \&Rex::Config::Privilege::become_user;
+*become_password = \&Rex::Config::Privilege::become_password;
+
 1;

@@ -1,22 +1,33 @@
 package Rex::Privilege;
+use v5.14.4;
 use strict;
 use warnings;
 
+use Module::Load qw(load);
+
+our $VERSION = '9999.99.99_99'; # VERSION
+
+# Registry of privilege escalation methods
 my %PLUGINS = ( doas => 'Rex::Privilege::Doas', );
 
-sub known_methods { sort keys %PLUGINS }
+sub known_methods {
+  return ( sort keys %PLUGINS );
+
+}
 
 sub create {
   my ( $class, $method, %args ) = @_;
 
-  die "privilege requires a method\n"
-    unless defined $method && length $method;
+  if ( !defined $method || !length $method ) {
+    die "privilege requires a method\n";
+  }
 
-  my $impl = $PLUGINS{$method}
-    or die "Unknown privilege escalation method '$method'\n";
+  my $impl = $PLUGINS{$method};
+  if ( !$impl ) {
+    die "Unknown privilege escalation method '$method'\n";
+  }
 
-  ( my $file = $impl ) =~ s{::}{/}g;
-  require "$file.pm";
+  load($impl);
 
   return $impl->new(%args);
 }

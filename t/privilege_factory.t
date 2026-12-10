@@ -76,6 +76,18 @@ subtest 'fresh instances' => sub {
   done_testing;
 };
 
+subtest 'unknown hashref key rejected' => sub {
+  is(
+    exception {
+      Rex::Privilege->validate_options( method => 'doas', usr => 'puffy' );
+    },
+    "Unknown privilege setting 'usr'\n",
+    'unknown key rejected',
+  );
+
+  done_testing;
+};
+
 done_testing;
 
 1;

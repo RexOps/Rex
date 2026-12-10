@@ -7,8 +7,22 @@ our $VERSION = '9999.99.99_99'; # VERSION
 
 use Module::Load qw(load);
 
-# Registry of privilege escalation methods
+# List of allowed escalation methods (doas, sudo, su,...)
 my %PLUGINS = ( doas => 'Rex::Privilege::Doas', );
+
+my %OPTION_SPEC = (
+    method   => { required => 1, type => 'string' },
+    user     => { required => 0, type => 'string' },
+    password => { required => 0, type => 'string' },
+			   );
+
+sub validate_options {
+    my ( $class, %settings ) = @_;
+
+	#TODO implement validation
+
+    return %settings;
+}
 
 sub known_methods {
   return ( sort keys %PLUGINS );

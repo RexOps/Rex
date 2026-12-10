@@ -196,22 +196,23 @@ and notify it to trigger its execution.
 
 =cut
 
-
 sub _wrap_with_privilege {
-	my ( $command, $privilege ) = @_;
+  my ( $command, $privilege ) = @_;
 
-	my %settings =
-	ref $privilege eq 'HASH'         ? %$privilege
-	: $privilege =~ /\A[A-Za-z_]\w*\z/ ? ( method => $privilege )
-	:                                    ();
+  my %settings =
+      ref $privilege eq 'HASH'         ? %$privilege
+    : $privilege =~ /\A[A-Za-z_]\w*\z/ ? ( method => $privilege )
+    :                                    ();
 
-	my $plugin = Rex::Privilege->create(
-		$settings{method} // Rex::Config->become_method,
-		user       => $settings{user}     // Rex::Config->become_user,
-		password   => $settings{password} // Rex::Config->become_password,
-	);
+  Rex::Privilege->validate_options(%settings) if %settings;
 
-	return $plugin->wrap($command);
+  my $plugin = Rex::Privilege->create(
+    $settings{method} // Rex::Config->become_method,
+    user     => $settings{user}     // Rex::Config->become_user,
+    password => $settings{password} // Rex::Config->become_password,
+  );
+
+  return $plugin->wrap($command);
 }
 
 our $LAST_OUTPUT; # this variable stores the last output of a run.
@@ -243,7 +244,7 @@ sub run {
   }
 
   $option->{auto_die} = Rex::Config->get_exec_autodie()
-	if !exists $option->{auto_die};
+    if !exists $option->{auto_die};
 
   my $res_cmd = $cmd;
 
@@ -317,7 +318,7 @@ sub run {
     my $exec = Rex::Interface::Exec->create;
 
     if ( my $privilege = $option->{privilege} || Rex::Config->become ) {
-        $cmd = _wrap_with_privilege( $cmd, $privilege );
+      $cmd = _wrap_with_privilege( $cmd, $privilege );
     }
 
     if ( $args && ref($args) eq "ARRAY" ) {

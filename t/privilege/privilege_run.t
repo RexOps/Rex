@@ -12,45 +12,41 @@ use Test::Fatal;
 use Rex::Commands::Run;
 use Rex::Config;
 
+use lib 't';
+use Mocks::Exec;
+
 my $cmd_id      = 'id';
 my $method_doas = 'doas';
 
-{
-
-  package MockExec;
-  our $last;
-
-  sub exec {
-    my ( $self, $command ) = @_;
-    $last = $command;
-    return '';
-  }
-}
-
-my $mock = bless {}, 'MockExec';
+my $mock = Mocks::Exec->new;
 
 {
   local *Rex::Interface::Exec::create = sub { return $mock };
 
   subtest 'default: no wrapping' => sub {
-    run 'id';
-    is( $MockExec::last, 'id', 'plain run is not wrapped' );
+    run $cmd_id;
+    is( $mock->get_last_command, $cmd_id, 'plain run is not wrapped' );
 
     done_testing;
   };
 
   subtest 'With privilege, string form' => sub {
-    run 'id', privilege => 'doas';
-    is( $MockExec::last, 'doas -n id', 'run with privilege => doas' );
+    run $cmd_id, privilege => $method_doas;
+    is(
+      $mock->get_last_command,
+      "doas -n $cmd_id",
+      'run with privilege => doas'
+    );
 
     done_testing;
   };
 
   subtest 'With privilege, hash form' => sub {
-    run 'id', privilege => { method => 'doas', user => 'yo-soy' };
+    my $user_yo_soy = 'yo-soy';
+    run $cmd_id, privilege => { method => $method_doas, user => $user_yo_soy };
     is(
-      $MockExec::last,
-      'doas -n -u yo-soy id',
+      $mock->get_last_command,
+      "doas -n -u $user_yo_soy $cmd_id",
       'run with privilege => { method, user }',
     );
 
@@ -59,7 +55,7 @@ my $mock = bless {}, 'MockExec';
 
   subtest 'With privilege => 1 rejected' => sub {
     is(
-      exception { run 'id', privilege => 1 },
+      exception { run $cmd_id, privilege => 1 },
       "privilege requires a method\n",
       'only boolean needs a method',
     );
@@ -69,16 +65,15 @@ my $mock = bless {}, 'MockExec';
 
   subtest 'global become via config' => sub {
     Rex::Config->become(1);
-    Rex::Config->become_method('doas');
-    run 'id';
-    is( $MockExec::last, 'doas -n id', 'global become wraps run' );
+    Rex::Config->become_method($method_doas);
+    run $cmd_id;
+    is( $mock->get_last_command, "doas -n $cmd_id", 'global become wraps run' );
 
     Rex::Config->become(0);
     Rex::Config->become_method(undef);
 
     done_testing;
   };
-
 }
 
 done_testing;

@@ -11,17 +11,19 @@ use Module::Load qw(load);
 my %PLUGINS = ( doas => 'Rex::Privilege::Doas', );
 
 my %OPTION_SPEC = (
-    method   => { required => 1, type => 'string' },
-    user     => { required => 0, type => 'string' },
-    password => { required => 0, type => 'string' },
-			   );
+  method   => { required => 1, type => 'string' },
+  user     => { required => 0, type => 'string' },
+  password => { required => 0, type => 'string' },
+);
 
 sub validate_options {
-    my ( $class, %settings ) = @_;
+  my ( $class, %settings ) = @_;
 
-	#TODO implement validation
+  for my $key ( keys %settings ) {
+    die "Unknown setting '$key'\n" unless exists $OPTION_SPEC{$key};
+  }
 
-    return %settings;
+  return %settings;
 }
 
 sub known_methods {
@@ -38,7 +40,7 @@ sub create {
 
   my $impl = $PLUGINS{$method};
   if ( !$impl ) {
-    die "Unknown privilege escalation method '$method'\n";
+    die "Unknown privilege method '$method'\n";
   }
 
   load($impl);

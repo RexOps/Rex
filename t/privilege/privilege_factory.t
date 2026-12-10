@@ -56,8 +56,8 @@ subtest 'missing or empty method' => sub {
 
 subtest 'unknown methods' => sub {
   is(
-    exception { Rex::Privilege->create('bogus') },
-    "Unknown privilege escalation method 'bogus'\n",
+    exception { Rex::Privilege->create('password') },
+    "Unknown privilege method 'password'\n",
     'unknown method rejected'
   );
 
@@ -65,7 +65,6 @@ subtest 'unknown methods' => sub {
 };
 
 subtest 'fresh instances' => sub {
-
   my $user_foobar = 'foobar';
   my $foobar      = Rex::Privilege->create( METHOD_DOAS, user => $user_foobar );
   my $root        = Rex::Privilege->create(METHOD_DOAS);
@@ -76,13 +75,24 @@ subtest 'fresh instances' => sub {
   done_testing;
 };
 
-subtest 'unknown hashref key rejected' => sub {
+subtest 'validate config options' => sub {
+  my $user_puffy = 'puffy';
   is(
     exception {
-      Rex::Privilege->validate_options( method => 'doas', usr => 'puffy' );
+      Rex::Privilege->validate_options(
+        method => METHOD_DOAS,
+        usr    => $user_puffy
+      );
     },
-    "Unknown privilege setting 'usr'\n",
+    "Unknown setting 'usr'\n",
     'unknown key rejected',
+  );
+
+  my $settings = { method => METHOD_DOAS, user => $user_puffy };
+
+  is_deeply(
+    { Rex::Privilege->validate_options( %{$settings} ) },
+    $settings, 'key accepted and returned the same settings',
   );
 
   done_testing;

@@ -166,6 +166,7 @@ jobs:
           - windows
         perl:
           - latest
+          - '5.42'
           - '5.40'
           - '5.38'
           - '5.36'
@@ -180,6 +181,9 @@ jobs:
           - '5.18'
           - '5.16'
           - '5.14'
+        exclude:
+          - os: windows
+            perl: '5.42' # latest via actions-setup-perl
 
     runs-on: ${{ matrix.os }}-latest
 

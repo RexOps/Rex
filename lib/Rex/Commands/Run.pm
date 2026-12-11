@@ -200,11 +200,13 @@ sub _wrap_with_privilege {
   my ( $command, $privilege ) = @_;
 
   my %settings =
-      ref $privilege eq 'HASH'         ? %$privilege
-    : $privilege =~ /\A[A-Za-z_]\w*\z/ ? ( method => $privilege )
-    :                                    ();
+      ref $privilege eq 'HASH'                  ? %{$privilege}
+    : $privilege =~ /\A [[:alpha:]_] \w* \z/smx ? ( method => $privilege )
+    :                                             ();
 
-  Rex::Privilege->validate_options(%settings) if %settings;
+  if (%settings) {
+    Rex::Privilege->validate_options(%settings);
+  }
 
   my $plugin = Rex::Privilege->create(
     $settings{method} // Rex::Config->become_method,
@@ -243,8 +245,9 @@ sub run {
     $option = {@_};
   }
 
-  $option->{auto_die} = Rex::Config->get_exec_autodie()
-    if !exists $option->{auto_die};
+  if ( !exists $option->{auto_die} ) {
+    $option->{auto_die} = Rex::Config->get_exec_autodie();
+  }
 
   my $res_cmd = $cmd;
 
@@ -346,8 +349,12 @@ sub run {
       ( $out, $err ) = $exec->exec( $cmd, $path, $option );
     }
 
-    chomp $out if $out;
-    chomp $err if $err;
+    if ($out) {
+      chomp $out;
+    }
+    if ($err) {
+      chomp $err;
+    }
 
     $LAST_OUTPUT = [ $out, $err ];
 
@@ -360,16 +367,19 @@ sub run {
     }
 
     if ( $? == 127 ) {
-      Rex::Logger::info( "$cmd: Command not found.", "error" )
-        if ( Rex::Config->get_verbose_run );
+      if ( Rex::Config->get_verbose_run ) {
+        Rex::Logger::info( "$cmd: Command not found.", "error" );
+      }
     }
     elsif ( $? != 0 && $? != 300 ) {
-      Rex::Logger::info( "Error executing $cmd: Return code: $?", "warn" )
-        if ( Rex::Config->get_verbose_run );
+      if ( Rex::Config->get_verbose_run ) {
+        Rex::Logger::info( "Error executing $cmd: Return code: $?", "warn" );
+      }
     }
     elsif ( $? == 0 ) {
-      Rex::Logger::info("Successfully executed $cmd.")
-        if ( Rex::Config->get_verbose_run );
+      if ( Rex::Config->get_verbose_run ) {
+        Rex::Logger::info("Successfully executed $cmd.");
+      }
     }
 
     if ($code) {

@@ -57,6 +57,7 @@ use Rex::Config;
 use Rex::Interface::Exec;
 use Rex::Interface::Fs;
 use English qw(-no_match_vars);
+use Rex::Privilege;
 
 BEGIN {
   if ( $^O !~ m/^MSWin/ ) {
@@ -195,6 +196,27 @@ and notify it to trigger its execution.
 
 =cut
 
+sub _wrap_with_privilege {
+  my ( $command, $privilege ) = @_;
+
+  my %settings =
+      ref $privilege eq 'HASH'                  ? %{$privilege}
+    : $privilege =~ /\A [[:alpha:]_] \w* \z/smx ? ( method => $privilege )
+    :                                             ();
+
+  if (%settings) {
+    Rex::Privilege->validate_options(%settings);
+  }
+
+  my $plugin = Rex::Privilege->create(
+    $settings{method} // Rex::Config->become_method,
+    user     => $settings{user}     // Rex::Config->become_user,
+    password => $settings{password} // Rex::Config->become_password,
+  );
+
+  return $plugin->wrap($command);
+}
+
 our $LAST_OUTPUT; # this variable stores the last output of a run.
                   # so that it is possible to get for example the output of an apt-get update
                   # that is called through >> install "foo" <<
@@ -223,8 +245,9 @@ sub run {
     $option = {@_};
   }
 
-  $option->{auto_die} = Rex::Config->get_exec_autodie()
-    if !exists $option->{auto_die};
+  if ( !exists $option->{auto_die} ) {
+    $option->{auto_die} = Rex::Config->get_exec_autodie();
+  }
 
   my $res_cmd = $cmd;
 
@@ -297,6 +320,10 @@ sub run {
 
     my $exec = Rex::Interface::Exec->create;
 
+    if ( my $privilege = $option->{privilege} || Rex::Config->become ) {
+      $cmd = _wrap_with_privilege( $cmd, $privilege );
+    }
+
     if ( $args && ref($args) eq "ARRAY" ) {
       my $shell =
         Rex::is_local() && $OSNAME eq 'MSWin32' ? 'MSWin' : $exec->shell->name;
@@ -322,8 +349,12 @@ sub run {
       ( $out, $err ) = $exec->exec( $cmd, $path, $option );
     }
 
-    chomp $out if $out;
-    chomp $err if $err;
+    if ($out) {
+      chomp $out;
+    }
+    if ($err) {
+      chomp $err;
+    }
 
     $LAST_OUTPUT = [ $out, $err ];
 
@@ -336,16 +367,19 @@ sub run {
     }
 
     if ( $? == 127 ) {
-      Rex::Logger::info( "$cmd: Command not found.", "error" )
-        if ( Rex::Config->get_verbose_run );
+      if ( Rex::Config->get_verbose_run ) {
+        Rex::Logger::info( "$cmd: Command not found.", "error" );
+      }
     }
     elsif ( $? != 0 && $? != 300 ) {
-      Rex::Logger::info( "Error executing $cmd: Return code: $?", "warn" )
-        if ( Rex::Config->get_verbose_run );
+      if ( Rex::Config->get_verbose_run ) {
+        Rex::Logger::info( "Error executing $cmd: Return code: $?", "warn" );
+      }
     }
     elsif ( $? == 0 ) {
-      Rex::Logger::info("Successfully executed $cmd.")
-        if ( Rex::Config->get_verbose_run );
+      if ( Rex::Config->get_verbose_run ) {
+        Rex::Logger::info("Successfully executed $cmd.");
+      }
     }
 
     if ($code) {

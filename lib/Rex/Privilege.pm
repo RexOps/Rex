@@ -10,17 +10,18 @@ use Module::Load qw(load);
 # List of allowed escalation methods (doas, sudo, su,...)
 my %PLUGINS = ( doas => 'Rex::Privilege::Doas', );
 
+my $TYPE_STRING = 'string';
 my %OPTION_SPEC = (
-  method   => { required => 1, type => 'string' },
-  user     => { required => 0, type => 'string' },
-  password => { required => 0, type => 'string' },
+  method   => { required => 1, type => $TYPE_STRING },
+  user     => { required => 0, type => $TYPE_STRING },
+  password => { required => 0, type => $TYPE_STRING },
 );
 
 sub validate_options {
   my ( $class, %settings ) = @_;
 
   for my $key ( keys %settings ) {
-    die "Unknown setting '$key'\n" unless exists $OPTION_SPEC{$key};
+    die "Unknown setting '$key'\n" if !exists $OPTION_SPEC{$key};
   }
 
   return %settings;

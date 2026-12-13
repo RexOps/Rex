@@ -1,0 +1,5 @@
+#!/bin/sh
+
+exec npx --no-install commitlint \
+  --config .github/workflows/config/commitlint.config.mjs \
+  --edit "$1"

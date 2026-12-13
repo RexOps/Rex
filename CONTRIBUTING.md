@@ -352,21 +352,22 @@ Rex uses Git hooks to enforce code quality and commit-message conventions.
 
 Configure Git to use the repository hooks:
 
-> git config core.hooksPath .githooks
+    git config core.hooksPath .githooks
 
 Make sure the hooks are executable:
 
-> chmod +x .githooks/*
+    chmod +x .githooks/*
 
 The hooks perform the following checks:
 
-commit-msg: validates commit messages using Commitlint.
-
-Commit messages must use sentence case and must not exceed 72 characters in the header.
+   - commit-msg: validates commit messages using Commitlint.
 
 To validate a commit message manually:
 
-> echo "Add doas privilege support" | npx --no-install commitlint
+```sh
+  echo "an invalid msg" |
+    npx --no-install commitlint  --config .github/workflows/config/commitlint.config.mjs
+```
 
 Commits that fail validation are rejected.
 

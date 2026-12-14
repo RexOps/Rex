@@ -119,7 +119,8 @@ list the following:
 - 5.36.1
 - 5.38.2
 - 5.40.2
-- 5.42.0
+- 5.42.3
+- 5.44.0
 
 ### Backwards compatibility
 

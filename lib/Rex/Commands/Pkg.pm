@@ -116,12 +116,13 @@ sub pkg {
     &install( package => $package, \%option );
   }
   elsif ( $option{ensure} eq "absent" ) {
-    &remove( package => $package );
+    &remove( package => $package, \%option );
   }
   elsif ( $option{ensure} =~ m/^\d/ ) {
 
     # looks like a version
-    &install( package => $package, { version => $option{ensure} } );
+    &install( package => $package, { %option, version => $option{ensure} } );
+
   }
   else {
     die("Unknown ensure parameter: $option{ensure}.");

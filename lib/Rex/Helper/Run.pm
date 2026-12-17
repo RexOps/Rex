@@ -17,6 +17,8 @@ use Net::OpenSSH::ShellQuoter;
 use Rex::Interface::File;
 use Rex::Interface::Fs;
 use Rex::Helper::Path;
+use Rex::Privilege;
+
 use Carp;
 require Rex::Commands;
 require Rex::Config;
@@ -92,6 +94,9 @@ sub i_run {
   }
 
   my $exec = Rex::Interface::Exec->create;
+
+  $cmd = Rex::Privilege->wrap_command( $cmd, delete $option->{privilege} );
+
   my ( $out, $err ) = $exec->exec( $cmd, $path, $option );
   my $ret_val = $?;
 

@@ -24,4 +24,8 @@ sub new {
   return $self;
 }
 
+sub get_installed {
+  return ();
+}
+
 1;

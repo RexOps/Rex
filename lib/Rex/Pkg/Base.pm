@@ -10,6 +10,8 @@ use Rex::Helper::Run;
 use Rex::Interface::Exec;
 use Net::OpenSSH::ShellQuoter;
 
+use constant MSG_NOT_SUPPORTED => 'Not supported under this OS';
+
 our $VERSION = '9999.99.99_99'; # VERSION
 
 sub new {
@@ -60,6 +62,7 @@ sub install {
 
 sub update {
   my ( $self, $pkg, $option ) = @_;
+  $option ||= {};
 
   my $version = $option->{'version'} || '';
   my $env     = $option->{'env'}     || {};
@@ -86,7 +89,10 @@ sub update {
     }
   }
 
-  my $f = i_run $cmd, fail_ok => 1, env => $env;
+  my $f = i_run $cmd,
+    fail_ok   => 1,
+    env       => $env,
+    privilege => $option->{privilege};
 
   unless ( $? == 0 ) {
     Rex::Logger::info( "Error installing $pkg.", "warn" );
@@ -116,7 +122,7 @@ sub update_system {
 
   if ( $option{update_packages} ) {
     my $cmd = $self->{commands}->{update_system};
-    my $f   = i_run $cmd, fail_ok => 1;
+    my $f   = i_run $cmd, fail_ok => 1, privilege => $option{privilege};
 
     unless ( $? == 0 ) {
       Rex::Logger::debug($f);
@@ -130,7 +136,7 @@ sub update_system {
     }
     else {
       my $cmd = $self->{commands}->{dist_update_system};
-      my $f   = i_run $cmd, fail_ok => 1;
+      my $f   = i_run $cmd, fail_ok => 1, privilege => $option{privilege};
 
       unless ( $? == 0 ) {
         Rex::Logger::debug($f);
@@ -145,7 +151,8 @@ sub update_system {
 }
 
 sub remove {
-  my ( $self, $pkg ) = @_;
+  my ( $self, $pkg, $option ) = @_;
+  $option ||= {};
 
   Rex::Logger::debug("Removing $pkg");
   my $cmd;
@@ -163,7 +170,9 @@ sub remove {
     $cmd = sprintf $self->{commands}->{remove}, $pkg;
   }
 
-  my $f = i_run $cmd, fail_ok => 1;
+  my $f = i_run $cmd,
+    fail_ok   => 1,
+    privilege => $option->{privilege} || Rex::Config->become;
 
   unless ( $? == 0 ) {
     Rex::Logger::info( "Error removing $pkg.", "warn" );
@@ -177,12 +186,16 @@ sub remove {
 }
 
 sub purge {
-  my ( $self, $pkg ) = @_;
+  my ( $self, $pkg, $option ) = @_;
   return 1 if ( !exists $self->{commands}->{purge} );
+  $option ||= {};
+
   Rex::Logger::debug("Purging $pkg");
   my $cmd = sprintf $self->{commands}->{purge}, $pkg;
 
-  my $f = i_run $cmd, fail_ok => 1;
+  my $f = i_run $cmd,
+    fail_ok   => 1,
+    privilege => $option->{privilege} || Rex::Config->become;
 
   unless ( $? == 0 ) {
     Rex::Logger::info( "Error purging $pkg.", "warn" );
@@ -199,7 +212,7 @@ sub update_pkg_db {
   my ( $self, %option ) = @_;
 
   if ( !exists $self->{commands}->{update_package_db} ) {
-    Rex::Logger::debug("Not supported under this OS");
+    Rex::Logger::debug(MSG_NOT_SUPPORTED);
     return;
   }
 
@@ -226,12 +239,12 @@ sub bulk_install {
 
 sub add_repository {
   my ( $self, %data ) = @_;
-  Rex::Logger::debug("Not supported under this OS");
+  Rex::Logger::debug(MSG_NOT_SUPPORTED);
 }
 
 sub rm_repository {
   my ( $self, $name ) = @_;
-  Rex::Logger::debug("Not supported under this OS");
+  Rex::Logger::debug(MSG_NOT_SUPPORTED);
 }
 
 sub diff_package_list {

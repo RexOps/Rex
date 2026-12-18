@@ -31,12 +31,13 @@ sub new {
 }
 
 sub remove {
-  my ( $self, $pkg ) = @_;
+  my ( $self, $pkg, $option ) = @_;
+  $option ||= {};
 
   my ($pkg_found) = grep { $_->{"name"} eq "$pkg" } $self->get_installed();
   my $pkg_version = $pkg_found->{"version"};
-
-  return $self->SUPER::remove("$pkg-$pkg_version");
+  my $target      = $pkg_version ? "$pkg-$pkg_version" : $pkg;
+  return $self->SUPER::remove( $target, $option );
 }
 
 sub get_installed {

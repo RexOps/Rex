@@ -44,6 +44,14 @@ use warnings;
 
 our $VERSION = '9999.99.99_99'; # VERSION
 
+use constant REF_ARRAY    => 'ARRAY';
+use constant REF_CODE     => 'CODE';
+use constant REF_HASH     => 'HASH';
+use constant RESOURCE_RUN => 'run';
+use constant LOG_ERROR    => 'error';
+use constant LOG_WARN     => 'warn';
+use constant EXIT_TIMEOUT => 300;
+
 #require Exporter;
 require Rex::Exporter;
 use Net::OpenSSH::ShellQuoter;
@@ -57,6 +65,7 @@ use Rex::Config;
 use Rex::Interface::Exec;
 use Rex::Interface::Fs;
 use English qw(-no_match_vars);
+use Rex::Privilege;
 
 BEGIN {
   if ( $^O !~ m/^MSWin/ ) {
@@ -202,7 +211,7 @@ our $LAST_OUTPUT; # this variable stores the last output of a run.
 sub run {
   my $cmd = shift;
 
-  if ( ref $cmd eq "ARRAY" ) {
+  if ( ref $cmd eq REF_ARRAY ) {
     for my $_cmd ( @{$cmd} ) {
       &run( $_cmd, @_ );
     }
@@ -210,12 +219,12 @@ sub run {
   }
 
   my ( $code, $option );
-  if ( ref $_[0] eq "CODE" ) {
+  if ( ref $_[0] eq REF_CODE ) {
     $code = shift;
   }
 
   my ($args);
-  if ( ref $_[0] eq "ARRAY" ) {
+  if ( ref $_[0] eq REF_ARRAY ) {
     $args = shift;
   }
 
@@ -223,8 +232,9 @@ sub run {
     $option = {@_};
   }
 
-  $option->{auto_die} = Rex::Config->get_exec_autodie()
-    if !exists $option->{auto_die};
+  if ( !exists $option->{auto_die} ) {
+    $option->{auto_die} = Rex::Config->get_exec_autodie();
+  }
 
   my $res_cmd = $cmd;
 
@@ -234,7 +244,7 @@ sub run {
     );
     my $notify = Rex::get_current_connection()->{notify};
     $notify->add(
-      type    => "run",
+      type    => RESOURCE_RUN,
       name    => $cmd,
       options => $option,
       cb      => sub {
@@ -253,7 +263,7 @@ sub run {
   }
 
   Rex::get_current_connection()->{reporter}
-    ->report_resource_start( type => "run", name => $res_cmd );
+    ->report_resource_start( type => RESOURCE_RUN, name => $res_cmd );
 
   my $changed = 1; # default for run() is 1
 
@@ -297,7 +307,9 @@ sub run {
 
     my $exec = Rex::Interface::Exec->create;
 
-    if ( $args && ref($args) eq "ARRAY" ) {
+    $cmd = Rex::Privilege->wrap_command( $cmd, $option->{privilege} );
+
+    if ( $args && ref($args) eq REF_ARRAY ) {
       my $shell =
         Rex::is_local() && $OSNAME eq 'MSWin32' ? 'MSWin' : $exec->shell->name;
 
@@ -314,38 +326,46 @@ sub run {
       };
 
       if ( $@ =~ m/^timeout at/ ) {
-        Rex::Logger::info( "Timeout executing $cmd.", "error" );
-        $? = 300;
+        Rex::Logger::info( "Timeout executing $cmd.", LOG_ERROR );
+        $? = EXIT_TIMEOUT;
       }
     }
     else {
       ( $out, $err ) = $exec->exec( $cmd, $path, $option );
     }
 
-    chomp $out if $out;
-    chomp $err if $err;
+    if ($out) {
+      chomp $out;
+    }
+    if ($err) {
+      chomp $err;
+    }
 
     $LAST_OUTPUT = [ $out, $err ];
 
+    my $EMPTY_STRING = '';
     if ( !defined $out ) {
-      $out = "";
+      $out = $EMPTY_STRING;
     }
 
     if ( !defined $err ) {
-      $err = "";
+      $err = $EMPTY_STRING;
     }
 
     if ( $? == 127 ) {
-      Rex::Logger::info( "$cmd: Command not found.", "error" )
-        if ( Rex::Config->get_verbose_run );
+      if ( Rex::Config->get_verbose_run ) {
+        Rex::Logger::info( "$cmd: Command not found.", LOG_ERROR );
+      }
     }
-    elsif ( $? != 0 && $? != 300 ) {
-      Rex::Logger::info( "Error executing $cmd: Return code: $?", "warn" )
-        if ( Rex::Config->get_verbose_run );
+    elsif ( $? != 0 && $? != EXIT_TIMEOUT ) {
+      if ( Rex::Config->get_verbose_run ) {
+        Rex::Logger::info( "Error executing $cmd: Return code: $?", LOG_WARN );
+      }
     }
     elsif ( $? == 0 ) {
-      Rex::Logger::info("Successfully executed $cmd.")
-        if ( Rex::Config->get_verbose_run );
+      if ( Rex::Config->get_verbose_run ) {
+        Rex::Logger::info("Successfully executed $cmd.");
+      }
     }
 
     if ($code) {
@@ -366,7 +386,7 @@ sub run {
   }
 
   Rex::get_current_connection()->{reporter}
-    ->report_resource_end( type => "run", name => $res_cmd );
+    ->report_resource_end( type => RESOURCE_RUN, name => $res_cmd );
 
   if ( exists $option->{auto_die} && $option->{auto_die} ) {
     if ( $? != 0 ) {
@@ -458,7 +478,7 @@ sub sudo {
   my ($cmd) = @_;
 
   my $options;
-  if ( ref $cmd eq "HASH" ) {
+  if ( ref $cmd eq REF_HASH ) {
     $options = $cmd;
     $cmd     = $options->{command};
   }
@@ -480,7 +500,7 @@ sub sudo {
   my $ret;
 
   # if sudo is used with a code block
-  if ( ref($cmd) eq "CODE" ) {
+  if ( ref($cmd) eq REF_CODE ) {
     $ret = &$cmd();
   }
   else {

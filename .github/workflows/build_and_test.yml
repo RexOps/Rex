@@ -204,7 +204,7 @@ jobs:
         run: echo "PERL_CPANM_OPT=$env:PERL_CPANM_OPT --no-lwp" >> $env:GITHUB_ENV
         if: matrix.os == 'windows' && matrix.perl <= 5.22
       - name: Install dependencies
-        uses: carlkidcrypto/os-specific-runner@v2.5.0
+        uses: carlkidcrypto/os-specific-runner@v2026.12.14
         with:
           macos: cpanm --installdeps --with-all-features --with-recommends .
           linux: cpanm --installdeps --with-all-features --with-recommends .

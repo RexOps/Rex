@@ -7,7 +7,7 @@ our $VERSION = '9999.99.99_99'; # VERSION
 
 use Test::More tests => 10;
 use Test::Warnings;
-use Test::MockModule;
+use Test::MockModule 0.13;
 
 use lib 't';
 use Mocks::Exec;

@@ -47,8 +47,8 @@ is(
 my $d = Rex::Privilege::Doas->new( user => $user_foobar );
 is( $d->wrap($cmd_id), "doas -n -u $user_foobar $cmd_id", 'first call' );
 is(
-  $d->wrap($cmd_id),
-  "doas -n -u $user_foobar $cmd_id",
+  $d->wrap('pwd'),
+  "doas -n -u $user_foobar pwd",
   'second call, no state leak'
 );
 

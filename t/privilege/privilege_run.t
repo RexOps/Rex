@@ -8,7 +8,7 @@ our $VERSION = '9999.99.99_99';
 
 use Test::More;
 use Test::Fatal;
-use Test::MockModule;
+use Test::MockModule 0.13;
 
 use Rex::Commands::Run;
 use Rex::Config;

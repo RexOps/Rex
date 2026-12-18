@@ -13,7 +13,7 @@ use Test::MockModule 0.13;
 use Rex::Commands::Run;
 use Rex::Config;
 
-use lib 't';
+use lib 't', '../t';
 use Mocks::Exec;
 
 my $cmd_id      = 'id';

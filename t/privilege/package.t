@@ -9,7 +9,7 @@ use Test::More tests => 10;
 use Test::Warnings;
 use Test::MockModule 0.13;
 
-use lib 't';
+use lib 't', '../t';
 use Mocks::Exec;
 
 use Rex::Pkg::Test;
